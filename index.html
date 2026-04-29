@@ -1,0 +1,399 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Crispy | Potato — Gastronomia Premium</title>
+    
+    <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Montserrat:wght@300;400;700;900&family=Yellowtail&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+    <style>
+        :root {
+            --bg: #EE9A00;
+            --card: #141414;
+            --primary: #FF6B00;
+            --secondary: #22C55E;
+            --gold: #FFD700;
+            --text: #FFFFFF;
+            --gray: #A0A0A0;
+            --glass: rgba(10, 10, 10, 0.95);
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { background: var(--bg); color: var(--text); font-family: 'Montserrat', sans-serif; overflow-x: hidden; }
+
+        header {
+            position: fixed; top: 0; width: 100%; z-index: 1000;
+            background: var(--glass); backdrop-filter: blur(15px);
+            padding: 1rem 5%; display: flex; justify-content: space-between; align-items: center;
+            border-bottom: 1px solid rgba(255,255,255,0.05);
+        }
+        .logo-box { cursor: pointer; line-height: 1; }
+        .logo-top { font-family: 'Bebas Neue'; font-size: 1.8rem; color: var(--text); }
+        .logo-bottom { font-family: 'Yellowtail'; font-size: 1.4rem; color: var(--primary); display: block; margin-top: -5px; }
+        
+        .nav-tabs { display: flex; gap: 5px; background: #1a1a1a; padding: 5px; border-radius: 50px; }
+        .tab-item { padding: 8px 15px; border-radius: 50px; cursor: pointer; transition: 0.3s; font-family: 'Bebas Neue'; font-size: 0.8rem; color: var(--gray); text-transform: uppercase; letter-spacing: 1px; }
+        .tab-item.active { background: var(--primary); color: white; }
+
+        .cart-trigger { position: relative; cursor: pointer; color: var(--secondary); background: #1a1a1a; padding: 10px; border-radius: 12px; }
+        #cart-count { position: absolute; top: -5px; right: -5px; background: var(--primary); color: white; font-size: 0.7rem; width: 20px; height: 20px; display: flex; align-items: center; justify-content: center; border-radius: 50%; }
+
+        .page { display: none; min-height: 100vh; padding: 120px 5% 60px; opacity: 0; transform: translateY(10px); transition: 0.4s ease; }
+        .page.active { display: block; opacity: 1; transform: translateY(0); }
+
+        .cat-title { font-family: 'Bebas Neue'; font-size: 2.2rem; color: var(--primary); margin: 3rem 0 1.5rem; border-left: 5px solid var(--secondary); padding-left: 15px; }
+        .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 1.5rem; }
+        
+        .card { background: var(--card); border-radius: 20px; overflow: hidden; border: 1px solid #222; display: flex; flex-direction: column; transition: 0.3s; position: relative; }
+        .card-img { width: 100%; height: 280px; object-fit: cover; border-bottom: 1px solid #222; }
+        .card.sold-out { opacity: 0.4; filter: grayscale(1); pointer-events: none; }
+        body.admin-mode .card.sold-out { pointer-events: all; }
+        
+        .sold-out-badge { position: absolute; top: 15px; right: 15px; background: #ff0000; color: white; padding: 5px 15px; border-radius: 50px; font-family: 'Bebas Neue'; font-size: 0.9rem; z-index: 50; }
+
+        .card-body { padding: 1.5rem; flex-grow: 1; display: flex; flex-direction: column; }
+        .card h3 { font-family: 'Bebas Neue'; font-size: 1.4rem; color: var(--gold); }
+        .card p { font-size: 0.8rem; color: var(--gray); margin: 0.5rem 0; flex-grow: 1; }
+        .price-label { font-size: 0.7rem; color: var(--gray); display: block; margin-bottom: -5px; }
+        .price { font-family: 'Bebas Neue'; font-size: 1.6rem; color: #fff; }
+        .btn-add { background: var(--secondary); color: white; border: none; padding: 8px 12px; border-radius: 8px; cursor: pointer; font-family: 'Bebas Neue'; }
+
+        .admin-controls { display: none; background: #fff; color: #000; padding: 8px; text-align: center; font-weight: bold; font-size: 0.7rem; cursor: pointer; }
+        body.admin-mode .admin-controls { display: block; }
+        .btn-admin-float { position: fixed; bottom: 10px; left: 10px; z-index: 9999; background: rgba(255,255,255,0.1); color: #fff; padding: 5px 10px; border-radius: 5px; font-size: 0.6rem; cursor: pointer; opacity: 0.5; }
+
+        .modal-overlay { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.9); z-index: 3000; display: none; align-items: center; justify-content: center; padding: 20px; }
+        .modal-content { background: var(--card); padding: 30px; border-radius: 20px; text-align: center; max-width: 400px; width: 100%; border: 1px solid var(--primary); max-height: 90vh; overflow-y: auto; }
+        .option-item { background: #000; padding: 15px; border-radius: 10px; margin-bottom: 10px; display: flex; justify-content: space-between; align-items: center; border: 1px solid #333; cursor: pointer; }
+        .option-item.selected { border-color: var(--secondary); background: rgba(34, 197, 94, 0.1); }
+        
+        #sidebar { position: fixed; top: 0; right: -100%; width: 100%; max-width: 400px; height: 100vh; background: #0f0f0f; z-index: 2000; transition: 0.5s; padding: 2rem; display: flex; flex-direction: column; }
+        #sidebar.open { right: 0; }
+        .cart-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.5rem; }
+        .cart-list { flex-grow: 1; overflow-y: auto; margin: 1rem 0; border-top: 1px solid #222; padding-top: 10px; }
+        
+        .cart-item { background: #1a1a1a; padding: 12px; border-radius: 10px; margin-bottom: 8px; border: 1px solid #333; display: flex; justify-content: space-between; align-items: center; }
+        .btn-remove-item { color: #ff4444; background: none; border: none; cursor: pointer; font-size: 1.1rem; padding-left: 10px; }
+
+        input, textarea, select { width: 100%; background: #000; border: 1px solid #333; padding: 12px; color: white; border-radius: 10px; margin-bottom: 0.8rem; font-family: 'Montserrat'; }
+        .btn-checkout { background: var(--primary); color: white; border: none; width: 100%; padding: 15px; border-radius: 50px; font-family: 'Bebas Neue'; font-size: 1.3rem; cursor: pointer; }
+        
+        .btn-back-cart { background: #1a1a1a; color: var(--gray); border: none; padding: 10px 15px; border-radius: 10px; cursor: pointer; font-family: 'Bebas Neue'; display: flex; align-items: center; gap: 8px; font-size: 0.9rem; }
+    </style>
+</head>
+<body>
+
+    <header>
+        <div class="logo-box" onclick="app.navigate('home')">
+            <span class="logo-top">Crispy</span>
+            <span class="logo-bottom">Potato</span>
+        </div>
+        <nav class="nav-tabs">
+            <div class="tab-item active" data-target="home" onclick="app.navigate('home')">Início</div>
+            <div class="tab-item" data-target="menu" onclick="app.navigate('menu')">Menu</div>
+            <div class="tab-item" data-target="contact" onclick="app.navigate('contact')">Contato</div>
+        </nav>
+        <div class="cart-trigger" onclick="app.toggleCart()">
+            <i class="fas fa-shopping-basket"></i>
+            <span id="cart-count">0</span>
+        </div>
+    </header>
+
+    <div class="btn-admin-float" onclick="app.toggleAdmin()">MODO GESTÃO</div>
+
+    <div id="size-modal" class="modal-overlay">
+        <div class="modal-content">
+            <h2 style="font-family:'Bebas Neue'; color:var(--primary); font-size: 2rem;">ESCOLHA O TAMANHO</h2>
+            <div id="size-options" style="margin-top: 20px;"></div>
+            <p style="margin-top: 15px; font-size: 0.8rem; color: var(--gray); cursor:pointer;" onclick="app.closeModal('size-modal')">Cancelar</p>
+        </div>
+    </div>
+
+    <div id="box-modal" class="modal-overlay">
+        <div class="modal-content">
+            <h2 id="box-modal-title" style="font-family:'Bebas Neue'; color:var(--primary); font-size: 2rem;">PERSONALIZAR</h2>
+            <p id="box-modal-limit" style="font-size: 0.8rem; margin: 10px 0; color: var(--gray);"></p>
+            <div id="options-container" style="margin-top: 20px;"></div>
+            <button class="btn-checkout" style="background:var(--secondary); margin-top: 20px;" onclick="app.confirmSelection()">CONFIRMAR</button>
+            <p style="margin-top: 15px; font-size: 0.8rem; color: var(--gray); cursor:pointer;" onclick="app.closeModal('box-modal')">Cancelar</p>
+        </div>
+    </div>
+
+    <div id="pix-modal" class="modal-overlay">
+        <div class="modal-content">
+            <h2 style="font-family:'Bebas Neue'; color:var(--primary); font-size: 2rem;">PAGAMENTO PIX</h2>
+            <div style="background:#000; padding:15px; border-radius:10px; border:1px dashed #555; margin:15px 0; cursor:pointer;" onclick="app.copyPix()">
+                <span>19989427342</span><br><small>(Copiar Chave)</small>
+            </div>
+            <div style="font-family:'Bebas Neue'; font-size: 1.5rem; margin-bottom: 20px;">Total: <span id="pix-total-display">R$ 0,00</span></div>
+            <button class="btn-checkout" style="background:var(--secondary);" onclick="app.confirmPayment()">JÁ PAGUEI</button>
+        </div>
+    </div>
+
+    <div id="sidebar">
+        <div class="cart-header">
+            <button class="btn-back-cart" onclick="app.toggleCart()"><i class="fas fa-chevron-left"></i> Voltar</button>
+            <h2 style="font-family:'Bebas Neue'; font-size:2rem; color:var(--primary);">Seu Pedido</h2>
+        </div>
+        <input type="text" id="client-name" placeholder="Seu Nome">
+        <textarea id="client-obs" placeholder="Observações..."></textarea>
+        <div class="cart-list" id="cart-render"></div>
+        <select id="payment-method">
+            <option value="PIX">PIX (Pagar Agora)</option>
+            <option value="DINHEIRO">Dinheiro</option>
+            <option value="CARTAO">Cartão (Maquininha)</option>
+        </select>
+        <div style="border-top: 1px solid #222; padding-top: 1rem;">
+            <div style="display:flex; justify-content:space-between; font-family:'Bebas Neue'; font-size:1.8rem; margin-bottom:1rem;">
+                <span>Total:</span><span id="cart-total">R$ 0,00</span>
+            </div>
+            <button class="btn-checkout" onclick="app.preCheckout()">Finalizar Pedido</button>
+        </div>
+    </div>
+
+    <main id="home" class="page active">
+        <div style="text-align: center; padding-top: 5vh;">
+            <h1 style="font-family:'Bebas Neue'; font-size: clamp(3.5rem, 12vw, 6rem); line-height: 0.9;">CRISPY <br><span style="color:var(--primary)">POTATO</span></h1>
+            <p style="font-family:'Yellowtail'; font-size: 2rem; color: var(--gold); margin-top: 10px;">O sabor que vicia.</p>
+            <button class="btn-checkout" style="width:auto; padding: 15px 60px; margin-top: 40px;" onclick="app.navigate('menu')">VER CARDÁPIO</button>
+        </div>
+    </main>
+
+    <main id="menu" class="page"><div id="menu-list"></div></main>
+
+    <main id="contact" class="page">
+        <div style="text-align: center; max-width: 600px; margin: 0 auto;">
+            <h2 class="cat-title" style="border:none; text-align:center; padding:0;">CONTATO</h2>
+            <div style="background: var(--card); padding: 30px; border-radius: 20px; border: 1px solid #333;">
+                <i class="fab fa-whatsapp" style="font-size: 3rem; color: var(--secondary); margin-bottom: 15px;"></i>
+                <p style="font-size: 1.2rem;">(19) 99455-1934</p>
+                <p style="color:var(--gray); margin-bottom:20px;">CAMPINAS- SP</p>
+                <button class="btn-checkout" onclick="window.open('https://wa.me/5519994551934')">CHAMAR AGORA</button>
+            </div>
+        </div>
+    </main>
+
+    <script>
+        // Lista de adicionais atualizada com preço de R$ 7,00 para os novos itens
+        const extrasData = [
+            { nome: "Bacon", preco: 7.00 },
+            { nome: "Calabresa", preco: 7.00 },
+            { nome: "Carne Seca", preco: 7.00 },
+            { nome: "Cheddar", preco: 7.00 },
+            { nome: "Doritos", preco: 7.00 },
+            { nome: "Frango Desfiado", preco: 7.00 },
+            { nome: "Catupiry", preco: 5.00 },
+            { nome: "Ovo", preco: 3.00 },
+            { nome: "Frango Crocante (Extra)", preco: 10.00 }
+        ];
+
+        const menuData = {
+            "Batatas Recheadas": [
+                { id: 1, nome: "Bacon", precoP: 33.90, precoG: 43.90, desc: "Batata temperada, bacon, catupiry ou cheddar e batata palha. (Escolha entre catupiry ou cheddar.na observação)", img: "https://d2nagnwby8accc.cloudfront.net/companies/products/images/800/bf8e9b57-4a01-4d0f-b547-bb351344ce3b.webp" },
+                { id: 2, nome: "Brócolis com Bacon", precoP: 33.90, precoG: 43.90, desc: "Batata temperada, brócolis, bacon, catupiry, alho frito e batata palha.", img: "https://d2nagnwby8accc.cloudfront.net/companies/products/images/800/19c996f5-9bbb-4a6b-8b29-2d9f147689de.webp" },
+                { id: 3, nome: "Calabresa", precoP: 33.90, precoG: 41.90, desc: "Batata temperada, calabresa, catupiry e batata palha.", img: "https://d2nagnwby8accc.cloudfront.net/companies/products/images/800/c2661938-8079-48b0-a46e-1e6cba1ded74.webp" },
+                { id: 4, nome: "Carne Seca", precoP: 44.90, precoG: 53.90, desc: "Batata temperada, carne seca desfiada, catupiry, mussarela e batata palha.", img: "https://d2nagnwby8accc.cloudfront.net/companies/products/images/800/444763b0-b52b-4030-bd7d-5c4158f4aff4.webp" },
+                { id: 5, nome: "Frango com Catupiry", precoP: 33.90, precoG: 43.90, desc: "Batata temperada, frango desfiado, catupiry, alho frito  e batata palha.", img: "https://d2nagnwby8accc.cloudfront.net/companies/products/images/800/892c18da-76d8-4c9a-afc9-e1bc25985fad.webp" },
+                { id: 6, nome: "Fricassê de Frango", precoP: 36.90, precoG: 46.90, desc: "Frango desfiado com creme de milho, mussarela e batata palha.", img: "https://d2nagnwby8accc.cloudfront.net/companies/products/images/800/7e319034-daa2-4862-b50c-7713739d0e4e.webp" },
+                { id: 7, nome: "Strogonoff de Frango", precoP: 36.90, precoG: 46.90, desc: "Batata temperada, Strogonoff de frango, catupiry, mussarela e batata palha.", img: "https://d2nagnwby8accc.cloudfront.net/companies/products/images/800/35ea5b3b-f367-4f89-a5b4-d21863068b85.webp" },
+                { id: 8, nome: "Strogonoff de Carne", precoP: 44.90, precoG: 53.90, desc: "Batata temperada, Strogonoff de carne, catupiry, mussarela e batata palha.", img: "https://d2nagnwby8accc.cloudfront.net/companies/products/images/800/ad4b3d76-5804-492f-af9a-bb8eed6e9fbb.webp" },
+                { id: 9, nome: "Três Queijos c/ Doritos", precoP: 36.90, precoG: 46.90, desc: "Batata temperada, mussarela, catupiry, cheddar e Doritos.", img: "https://d2nagnwby8accc.cloudfront.net/companies/products/images/800/9c93ff9b-7de9-46c5-855f-07bc7a1ed976.webp" },
+                { id: 10, nome: "Vegetariana", precoP: 36.90, precoG: 46.90, desc: "Batata temperada, brócolis, tomate picado, palmito, milho, catupiry, alho frito  e batata palha.", img: "https://d2nagnwby8accc.cloudfront.net/companies/products/images/800/ee8a4cba-71a8-4031-a9a1-aa9bea14755a.webp" },
+                { id: 11, nome: "Costelinha BBC", precoP: 37.90, precoG: 46.90, desc: "Batata temperada, costelinha desfiada com molho barbecue, catupiry, mussarela  e batata palha.", img: "https://d2nagnwby8accc.cloudfront.net/companies/products/images/800/c72e584e-236f-480a-999b-a9e37edf9bdc.webp" }
+            ],
+            "Invenções da Casa": [
+                { id: 21, nome: "Batata Crispy", precoP: 39.90, precoG: 49.90, desc: "Batata empanada, recheada com catupiry, mussarela e tiras de frango por cima.", img: "https://d2nagnwby8accc.cloudfront.net/companies/products/images/800/6200e98a-4212-4f04-b02f-12589ae6a383.webp", hasExtras: true },
+                { id: 23, nome: "Batata Banoffee", preco: 9.90, desc: "Invenção doce: Batata doce crocante, recheada com doce de leite, bananas fatiadas, finalizada com chantilly, um toque de canela e farofa de bolacha crocante", img: "https://d2nagnwby8accc.cloudfront.net/companies/products/images/800/8a39e551-4d84-4601-80da-ad86db4bb8f1.webp" }
+            ],
+            "Chicken Crispy": [
+                { id: 16, nome: "01. Chicken Crispy", preco: 25.00, desc: "Pão brioche, frango crocante, queijo prato e maionese.", img: "https://d2nagnwby8accc.cloudfront.net/companies/products/images/800/ef559d48-f8f2-40c2-bdd3-41084564cf1a.webp", hasExtras: true },
+                { id: 20, nome: "02. Chicken Salad", preco: 28.00, desc: "Pão brioche, frango crocante, queijo prato, alface, tomate, cebola roxa e maionese.", img: "https://d2nagnwby8accc.cloudfront.net/companies/products/images/800/d7034740-e21e-47f5-94e0-c473c2bd6397.webp", hasExtras: true },
+                { id: 15, nome: "03. Chicken Egg Bacon", preco: 35.00, desc: "Pão brioche, frango crocante, queijo prato, ovo, bacon, alface, tomate e maionese.", img: "https://d2nagnwby8accc.cloudfront.net/companies/products/images/800/f6fb559a-53cb-427d-8d40-ee5b884c35a1.webp", hasExtras: true },
+                { id: 14, nome: "04. Chicken BBC", preco: 40.00, desc: "Pão, frango crocante, catupiry, bacon, geleia de pimenta e barbecue.", img: "https://d2nagnwby8accc.cloudfront.net/companies/products/images/800/76a9fe3b-1bd8-497a-b705-14eb404032f1.webp", hasExtras: true },
+                { id: 13, nome: "05. Chicken Duplo", preco: 48.00, desc: "Pão brioche com queijo, dobro de frango crocante, dobro de cheddar cremoso, dobro de bacon, alface, tomate e maionese.", img: "https://d2nagnwby8accc.cloudfront.net/companies/products/images/800/87e1e056-efa0-4ac7-9301-36a6008758e7.webp", hasExtras: true }
+            ],
+            "Boxes": [
+                { id: 17, nome: "Box P", preco: 25.00, desc: "Escolha até 1 acompanhamento.", img: "https://d2nagnwby8accc.cloudfront.net/companies/products/images/800/cb70fc80-ab14-4ca3-8f73-5734e98d4ccf.webp", limit: 1, type: 'box' },
+                { id: 18, nome: "Box M", preco: 45.00, desc: "Escolha até 2 acompanhamentos.", img: "https://d2nagnwby8accc.cloudfront.net/companies/products/images/800/778dfe03-4c42-4f1b-b0c7-a0d791c5cce4.webp", limit: 2, type: 'box' },
+                { id: 19, nome: "Box G", preco: 60.00, desc: "Escolha até 3 acompanhamentos.", img: "https://d2nagnwby8accc.cloudfront.net/companies/products/images/800/b77ad53f-052c-4f4a-8c2a-1860963197f2.webp", limit: 3, type: 'box' }
+            ]
+        };
+
+        let outOfStock = JSON.parse(localStorage.getItem('crispy_oos')) || [];
+
+        const app = {
+            cart: [],
+            selectedItem: null,
+            tempOptions: [],
+            init() { this.renderMenu(); },
+            navigate(target) {
+                document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+                document.getElementById(target).classList.add('active');
+                document.querySelectorAll('.tab-item').forEach(t => t.classList.toggle('active', t.getAttribute('data-target') === target));
+                window.scrollTo(0,0);
+            },
+            renderMenu() {
+                const container = document.getElementById('menu-list');
+                container.innerHTML = "";
+                for(let cat in menuData) {
+                    let html = `<h2 class="cat-title">${cat}</h2><div class="grid">`;
+                    menuData[cat].forEach(p => {
+                        const isSoldOut = outOfStock.includes(p.id);
+                        html += `
+                        <div class="card ${isSoldOut ? 'sold-out' : ''}">
+                            <div class="admin-controls" onclick="app.toggleStock(${p.id})">${isSoldOut ? '🔓 ATIVAR' : '🔒 ESGOTAR'}</div>
+                            ${isSoldOut ? '<div class="sold-out-badge">ESGOTADO</div>' : ''}
+                            <img src="${p.img}" class="card-img" onerror="this.src='https://via.placeholder.com/300x280?text=Crispy+Potato'">
+                            <div class="card-body">
+                                <h3>${p.nome}</h3><p>${p.desc}</p>
+                                <div style="display:flex; justify-content:space-between; align-items:center;">
+                                    <div>
+                                        <span class="price-label">${p.precoP ? 'A partir de' : ''}</span>
+                                        <span class="price">R$ ${(p.preco || p.precoP).toFixed(2)}</span>
+                                    </div>
+                                    <button class="btn-add" onclick="app.handleAdd(${p.id})">ADICIONAR</button>
+                                </div>
+                            </div>
+                        </div>`;
+                    });
+                    html += `</div>`; container.innerHTML += html;
+                }
+            },
+            handleAdd(id) {
+                let product;
+                for(let c in menuData) { const f = menuData[c].find(i => i.id === id); if(f) product = f; }
+                if (product.precoP) this.openSizeModal(product);
+                else if (product.hasExtras) this.openExtrasModal(product);
+                else if (product.type === 'box') this.openBoxModal(product);
+                else this.addToCart(product);
+            },
+            openSizeModal(product) {
+                const container = document.getElementById('size-options');
+                container.innerHTML = `
+                    <div class="option-item" onclick="app.selectSize(${JSON.stringify(product).replace(/"/g, '&quot;')}, 'P', ${product.precoP})">
+                        <span>Tamanho P</span> <b>R$ ${product.precoP.toFixed(2)}</b>
+                    </div>
+                    <div class="option-item" onclick="app.selectSize(${JSON.stringify(product).replace(/"/g, '&quot;')}, 'G', ${product.precoG})">
+                        <span>Tamanho G</span> <b>R$ ${product.precoG.toFixed(2)}</b>
+                    </div>
+                `;
+                document.getElementById('size-modal').style.display = 'flex';
+            },
+            selectSize(product, tamanho, preco) {
+                this.closeModal('size-modal');
+                const updatedProduct = { ...product, nome: `${product.nome} (${tamanho})`, preco: preco };
+                if (product.hasExtras) {
+                    this.openExtrasModal(updatedProduct);
+                } else {
+                    this.addToCart(updatedProduct);
+                }
+            },
+            openExtrasModal(product) {
+                this.selectedItem = { ...product, mode: 'extras' };
+                this.tempOptions = [];
+                const container = document.getElementById('options-container');
+                document.getElementById('box-modal-title').innerText = "ADICIONAIS";
+                document.getElementById('box-modal-limit').innerText = "Selecione o que deseja adicionar:";
+                container.innerHTML = "";
+                extrasData.forEach(opt => {
+                    container.innerHTML += `
+                    <div class="option-item" onclick="app.toggleOption('${opt.nome}', ${opt.preco})">
+                        <span>${opt.nome}</span> <b>+ R$ ${opt.preco.toFixed(2)}</b>
+                    </div>`;
+                });
+                document.getElementById('box-modal').style.display = 'flex';
+            },
+            openBoxModal(product) {
+                this.selectedItem = { ...product, mode: 'box' };
+                this.tempOptions = [];
+                const container = document.getElementById('options-container');
+                document.getElementById('box-modal-title').innerText = "ACOMPANHAMENTOS";
+                document.getElementById('box-modal-limit').innerText = `Escolha até ${product.limit} acompanhamento(s):`;
+                container.innerHTML = `
+                    <div class="option-item" onclick="app.toggleOption('Aneis de Cebola', 0)"><span>Aneis de Cebola</span></div>
+                    <div class="option-item" onclick="app.toggleOption('Batata Frita', 0)"><span>Batata Frita</span></div>
+                    <div class="option-item" onclick="app.toggleOption('Frango Crocante', 0)"><span>Frango Crocante</span></div>
+                `;
+                document.getElementById('box-modal').style.display = 'flex';
+            },
+            toggleOption(nome, preco) {
+                const idx = this.tempOptions.findIndex(o => o.nome === nome);
+                if (idx > -1) {
+                    this.tempOptions.splice(idx, 1);
+                } else {
+                    if (this.selectedItem.mode === 'box' && this.tempOptions.length >= this.selectedItem.limit) return;
+                    this.tempOptions.push({ nome, preco });
+                }
+                document.querySelectorAll('#box-modal .option-item').forEach(el => {
+                    const text = el.querySelector('span').innerText;
+                    el.classList.toggle('selected', this.tempOptions.some(o => o.nome === text));
+                });
+            },
+            confirmSelection() {
+                if (this.selectedItem.mode === 'box' && this.tempOptions.length === 0) return alert("Escolha pelo menos uma opção!");
+                let finalPrice = this.selectedItem.preco;
+                let extraNames = this.tempOptions.map(o => {
+                    finalPrice += o.preco;
+                    return o.nome;
+                });
+                const sufix = extraNames.length > 0 ? ` (+ ${extraNames.join(', ')})` : "";
+                this.addToCart({ ...this.selectedItem, nome: `${this.selectedItem.nome}${sufix}`, preco: finalPrice, id: Date.now() });
+                this.closeModal('box-modal');
+            },
+            closeModal(id) { document.getElementById(id).style.display = 'none'; },
+            addToCart(p) {
+                const inCart = this.cart.find(i => i.nome === p.nome);
+                if(inCart) inCart.qty++; else this.cart.push({...p, qty: 1});
+                this.updateUI();
+                if(!document.getElementById('sidebar').classList.contains('open')) this.toggleCart();
+            },
+            removeFromCart(index) {
+                this.cart.splice(index, 1);
+                this.updateUI();
+            },
+            updateUI() {
+                const list = document.getElementById('cart-render'), total = document.getElementById('cart-total'), count = document.getElementById('cart-count');
+                let sum = 0, items = 0; list.innerHTML = "";
+                this.cart.forEach((i, idx) => {
+                    sum += i.preco * i.qty; items += i.qty;
+                    list.innerHTML += `
+                    <div class="cart-item">
+                        <div><b>${i.qty}x ${i.nome}</b><br><small>R$ ${(i.preco * i.qty).toFixed(2)}</small></div>
+                        <button class="btn-remove-item" onclick="app.removeFromCart(${idx})"><i class="fas fa-trash-alt"></i></button>
+                    </div>`;
+                });
+                count.innerText = items; total.innerText = `R$ ${sum.toFixed(2).replace('.',',')}`;
+            },
+            toggleCart() { document.getElementById('sidebar').classList.toggle('open'); },
+            toggleStock(id) {
+                if(outOfStock.includes(id)) outOfStock = outOfStock.filter(i => i !== id);
+                else outOfStock.push(id);
+                localStorage.setItem('crispy_oos', JSON.stringify(outOfStock));
+                this.renderMenu();
+            },
+            toggleAdmin() { document.body.classList.toggle('admin-mode'); },
+            preCheckout() {
+                if(!document.getElementById('client-name').value) return alert("Por favor, informe seu nome!");
+                if(this.cart.length === 0) return alert("Seu carrinho está vazio!");
+                if(document.getElementById('payment-method').value === "PIX") {
+                    document.getElementById('pix-total-display').innerText = document.getElementById('cart-total').innerText;
+                    document.getElementById('pix-modal').style.display = 'flex';
+                } else this.finalizeOrder("A PAGAR");
+            },
+            copyPix() { navigator.clipboard.writeText("19989427342"); alert("Copiado!"); },
+            confirmPayment() { document.getElementById('pix-modal').style.display = 'none'; this.finalizeOrder("PAGO VIA PIX ✅"); },
+            finalizeOrder(status) {
+                const name = document.getElementById('client-name').value, obs = document.getElementById('client-obs').value, pay = document.getElementById('payment-method').value;
+                let msg = `🍟 *PEDIDO - CRISPY POTATO* 🍟\n\n👤 *Cliente:* ${name}\n💰 *Status:* ${status}\n--------------------------\n`;
+                this.cart.forEach(i => msg += `• *${i.qty}x* ${i.nome}\n`);
+                if(obs.trim() !== "") msg += `--------------------------\n📝 *Obs:* ${obs}\n`;
+                msg += `--------------------------\n💳 *Pagamento:* ${pay}\n💵 *Total:* ${document.getElementById('cart-total').innerText}`;
+                window.open(`https://wa.me/5519994551934?text=${encodeURIComponent(msg)}`);
+            }
+        };
+        window.onload = () => app.init();
+    </script>
+</body>
+</html>
